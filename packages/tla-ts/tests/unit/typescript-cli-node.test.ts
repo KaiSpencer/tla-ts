@@ -322,6 +322,26 @@ describe("the CLI with TypeScript files", () => {
       });
     });
 
+    it("shares both path variants across imports and require", () => {
+      const directory = copyFixtures("passing");
+      writeFileSync(
+        join(directory, "variants.mjs"),
+        `import path from "node:path";
+import posix, { join } from "path/posix";
+import win32, { sep } from "node:path/win32";
+if (posix !== path.posix || win32 !== path.win32 || join("a", "b") !== "a/b" || sep !== path.win32.sep) throw Error("variants");`,
+      );
+      writeFileSync(
+        join(directory, "variants.cjs"),
+        `const path = require("path");
+if (require("node:path/posix") !== path.posix || require("path/win32") !== path.win32) throw Error("variants");`,
+      );
+      for (const file of ["variants.mjs", "variants.cjs"]) {
+        expect(runNode(directory, file).status).toBe(0);
+        expect(getExit(runCli(directory, [file]))).toEqual([0, ""]);
+      }
+    });
+
     it("stops at an argument that Node rejects", () => {
       const directory = copyFixtures("passing");
       writeFileSync(

@@ -2409,7 +2409,15 @@ module.exports = new Proxy(${typeof host === "function" ? "function () {}" : "{}
   };
 };
 
+const getPathVariant = (variant: "posix" | "win32") => (system: ProgramSystem) => {
+  const path = getPathFacade(system);
+  if (path === undefined) return undefined;
+  return { ...path, text: `const path = require("node:path"); module.exports = path.${variant};` };
+};
+
 const LIBRARIES = new Map([
+  ["node:path/posix", getPathVariant("posix")],
+  ["node:path/win32", getPathVariant("win32")],
   ["node:path", getPathFacade],
   ["node:events", getEventsFacade],
   ...[
