@@ -30,6 +30,8 @@ export interface TlcArguments {
   isLazyValueExpanded: boolean;
   isViewPrinted: boolean;
   isFramePrinted: boolean;
+  /** Fail an otherwise successful check when it skips an exported function. */
+  isStrictCoverage: boolean;
   isStrictThrows: boolean;
   /** Print a GitHub Actions annotation for each export whose check fails. */
   isGithub: boolean;
@@ -217,6 +219,7 @@ const createDefaults = (): TlcArguments => ({
   isLazyValueExpanded: true,
   isViewPrinted: false,
   isFramePrinted: false,
+  isStrictCoverage: false,
   isStrictThrows: false,
   isGithub: false,
   isShared: false,
@@ -273,6 +276,12 @@ const SWITCHES = new Map<string, (parsed: TlcArguments) => void>([
     "-frame",
     (parsed) => {
       parsed.isFramePrinted = true;
+    },
+  ],
+  [
+    "-strictCoverage",
+    (parsed) => {
+      parsed.isStrictCoverage = true;
     },
   ],
   [

@@ -865,6 +865,34 @@ Show == PrintT("openReadable throws: example") /\\ PrintT([function |-> "openRea
       );
     });
 
+    it("fails a partial check with -strictCoverage", () => {
+      const directory = copyFixtures("passing");
+      writeFileSync(
+        join(directory, "partial.ts"),
+        "export const flip = (flag: boolean) => !flag;\nexport function* count() { yield 1; }\n",
+      );
+      const result = runCli(directory, ["-strictCoverage", "partial.ts"]);
+      expect(result.status).toBe(75);
+      expect(result.stdout).toContain("tla-ts calls no count");
+      expect(result.stdout).toContain("tla-ts checks 1 of the 2 functions");
+      expect(result.stdout).not.toContain("No error has been found");
+    });
+
+    it("accepts a complete check with -strictCoverage", () => {
+      const directory = copyFixtures("passing");
+      writeFileSync(join(directory, "all.ts"), "export const flip = (flag: boolean) => !flag;");
+      expect(runCli(directory, ["-strictCoverage", "all.ts"]).status).toBe(0);
+    });
+
+    it("keeps the violation status with -strictCoverage", () => {
+      const directory = copyFixtures("passing");
+      writeFileSync(
+        join(directory, "broken.ts"),
+        "let n = 0; export const inc = () => { n++; }; export const small = () => n < 2; export function* count() { yield 1; }",
+      );
+      expect(runCli(directory, ["-strictCoverage", "broken.ts"]).status).toBe(12);
+    });
+
     it("counts the async and generator exports among those it calls none of", () => {
       const result = check(
         "mixed.ts",
