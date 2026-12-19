@@ -393,11 +393,14 @@ const checkSpec = async (
           frame: await import("../typescript/spec/export-lines"),
         };
   let skippedExports = 0;
-  const getExportLinesOfRun = () =>
-    counted?.frame.getExportLines(
-      { ...counted.counts, called: counted.counts.called - skippedExports },
-      counted.name,
-    );
+  const getExportLinesOfRun = () => {
+    if (counted === undefined) return undefined;
+    const called = counted.counts.called - skippedExports;
+    const lines = counted.frame.getExportLines({ ...counted.counts, called }, counted.name);
+    return args.isStrictCoverage && called > 0 && called < counted.counts.functions
+      ? { uncalled: lines.skipped, skipped: undefined }
+      : lines;
+  };
   const printFailure = (failure: TlaError) => {
     const error =
       compiled !== undefined && failure instanceof TlaStackOverflowError
@@ -712,9 +715,14 @@ const checkSpec = async (
           },
         });
         if (dropLoweredRun(loweredStop)) return "heap";
+        const failure =
+          args.isStrictCoverage && status === EXIT_STATUS.success
+            ? getExportLinesOfRun()?.uncalled
+            : undefined;
+        if (failure !== undefined) console.log(failure);
         printFinished();
         writeTraceExplorationSpec(recordedTraceSpec);
-        return status;
+        return failure === undefined ? status : EXIT_STATUS.specEvaluationFailure;
       }
       if (args.dfidDepth !== undefined) {
         const status = (await import("../dfid")).checkDepthFirst({
