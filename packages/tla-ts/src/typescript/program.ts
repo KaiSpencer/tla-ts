@@ -1350,6 +1350,25 @@ const createFile = (
     ? createJavaScriptFile(fileName, text, languageVersion, system)
     : ts.createSourceFile(fileName, text, languageVersion, true);
 
+export const getMappedModule = (
+  literal: ts.StringLiteralLike,
+  importer: string,
+  system: ProgramSystem,
+) => {
+  const target = system.resolveModule?.(literal.text, importer);
+  if (target === undefined) return undefined;
+  const path = system.resolvePath(target);
+  const extension = getExtension(path);
+  if (extension === undefined || extension === ts.Extension.Json || /\.d\.[cm]?ts$/.test(path)) {
+    throw new TlaTypeScriptError(
+      `Expected a JavaScript or TypeScript module, got ${target}`,
+      literal,
+    );
+  }
+  if (!system.fileExists(path)) throw new TlaTypeScriptError(`Can't read ${target}`, literal);
+  return { resolvedFileName: system.realpath(path), extension, isExternalLibraryImport: false };
+};
+
 const resolveLiteral = (
   literal: ts.StringLiteralLike,
   containingFile: string,
@@ -1359,6 +1378,8 @@ const resolveLiteral = (
   redirectedReference: ts.ResolvedProjectReference | undefined,
   system: ProgramSystem,
 ): ts.ResolvedModuleWithFailedLookupLocations => {
+  const mapped = getMappedModule(literal, containingFile, system);
+  if (mapped !== undefined) return { resolvedModule: mapped };
   const resolved = isJavaScriptFile(containingFile)
     ? undefined
     : ts.resolveModuleName(
@@ -1881,7 +1902,7 @@ const createRootsProgram = (
     fileExists: (fileName) => fileName === source?.path || host.fileExists(fileName),
     readFile: (fileName) => (fileName === source?.path ? source.text : host.readFile(fileName)),
     resolveModuleNameLiterals:
-      libraries === undefined || !system.isHost
+      libraries === undefined || !system.isHost || system.resolveModule !== undefined
         ? (
             literals,
             containingFile,

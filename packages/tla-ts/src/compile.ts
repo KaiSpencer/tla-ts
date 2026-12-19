@@ -7,6 +7,8 @@ export interface CompileOptions {
   source: string;
   fileName?: string;
   libraries?: ReadonlyMap<string, string>;
+  /** Map a specifier and its importing file to a JS or TS file path, or return undefined for normal resolution. */
+  resolveModule?: (specifier: string, importer: string) => string | undefined;
   files?: ReadonlyMap<string, string>;
 }
 
