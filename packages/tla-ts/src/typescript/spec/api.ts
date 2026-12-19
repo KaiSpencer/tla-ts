@@ -63,7 +63,7 @@ export const compileJsTla = (
   const library =
     sources.library ??
     (options.libraries === undefined ? undefined : createLibrary(options.libraries));
-  const system =
+  const base =
     sources.system ??
     (options.files === undefined && ts.sys !== undefined
       ? getHostSystem()
@@ -71,6 +71,8 @@ export const compileJsTla = (
           fileName: options.fileName ?? "spec.ts",
           source: options.source,
         }));
+  const system =
+    options.resolveModule === undefined ? base : { ...base, resolveModule: options.resolveModule };
   const fileName = options.fileName ?? "spec.ts";
   const sourceFile = ts.createSourceFile(fileName, options.source, ts.ScriptTarget.ESNext, true);
   const model =

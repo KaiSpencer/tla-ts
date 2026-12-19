@@ -1,3 +1,4 @@
+import type { CompileOptions } from "../compile";
 import ts from "@typescript/typescript6";
 import {
   getLiveHostNavigator,
@@ -66,6 +67,7 @@ interface ParsedProject {
 }
 
 export interface ProgramSystem {
+  resolveModule?: CompileOptions["resolveModule"];
   // Whether the files are the host's own, which Node's resolution finds where Node runs.
   isHost: boolean;
   useCaseSensitiveFileNames: boolean;

@@ -2,7 +2,7 @@ import ts from "@typescript/typescript6";
 import { TlaTypeScriptError } from "../../errors";
 import { containsModuleSyntax } from "../early-errors";
 import { isNodeModule } from "../common-js";
-import { getProject, getProjectOptions } from "../program";
+import { getMappedModule, getProject, getProjectOptions } from "../program";
 import { getHostSystem, type ProgramSystem } from "../system";
 import { stripTypes } from "./strip-types";
 
@@ -693,6 +693,9 @@ export const createModuleResolver = (entry: string, system: ProgramSystem) => {
   return (literal: ts.StringLiteralLike, isRequire: boolean) => {
     const specifier = literal.text;
     const containingFile = literal.getSourceFile().fileName;
+    const mapped = getMappedModule(literal, containingFile, system);
+    if (mapped !== undefined)
+      return { file: mapped.resolvedFileName, isMissing: false, failure: undefined };
     const resolution = getResolution(getProject(containingFile, system) ?? entryProject);
     const options = resolution.options;
     const manifest = specifier.startsWith("#")
